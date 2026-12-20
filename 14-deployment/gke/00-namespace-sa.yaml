@@ -1,0 +1,15 @@
+# 命名空间与 ServiceAccount
+# 使用前请将 PROJECT_ID 替换为你的 GCP 项目 ID，并确认 GSA 已完成 Workload Identity 绑定
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: flink-prod
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: flink
+  namespace: flink-prod
+  annotations:
+    # Workload Identity：KSA flink 绑定 GSA flink-gsa
+    iam.gke.io/gcp-service-account: flink-gsa@PROJECT_ID.iam.gserviceaccount.com
