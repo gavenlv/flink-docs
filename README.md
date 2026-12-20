@@ -55,6 +55,7 @@ flink-docs/
 ├── sql-labs/                    # 各章节 Flink SQL 实验脚本
 ├── java-labs/                   # 各章节 Java DataStream / Table API 实验工程（Maven）
 ├── assets/animations/           # 课程循环动图（Watermark、Checkpoint、Exactly-Once、反压等）
+├── tools/animations/            # 可运行的动图生成脚本（Python + Pillow）
 ├── 01-overview/                 # 第 01 章 认识 Apache Flink
 ├── 02-architecture/             # 第 02 章 架构与核心概念
 ├── 03-quickstart/               # 第 03 章 环境搭建与快速上手
@@ -86,7 +87,7 @@ flink-docs/
 
 ### 可视化动图索引
 
-关键抽象概念配有循环播放的 GIF 动图（原文件位于 `assets/animations/`，点击图片可查看原图）：
+关键抽象概念配有循环播放的 GIF 动图（原文件位于 `assets/animations/`，点击图片可查看原图）。所有动图均由可运行脚本 [tools/animations/generate_animations.py](tools/animations/generate_animations.py) 生成，修改事件数据或配色后可重新运行 `python tools/animations/generate_animations.py` 一键再生成（说明见 [tools/animations/README.md](tools/animations/README.md)）。
 
 | 动图预览 | 章节 | 演示内容 |
 | --- | --- | --- |
