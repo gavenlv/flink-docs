@@ -243,7 +243,6 @@ public static class MyFunction extends KeyedProcessFunction<String, UserEvent, S
     public void onTimer(long timestamp, OnTimerContext ctx, Collector<String> out) throws Exception { }
 }
 ```
-```
 
 ```java
 StateTtlConfig ttlConfig = StateTtlConfig.newBuilder(Duration.ofSeconds(10))

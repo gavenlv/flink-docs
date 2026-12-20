@@ -237,6 +237,15 @@ Java 侧不重复造轮子，直接复用前面章节的组件：
 
 启动监控栈：`cd docker && docker compose --profile monitoring up -d`，Prometheus 为 <http://localhost:9090>，Grafana 为 <http://localhost:3000>（`admin` / `admin`），预置面板在 `Flink` 文件夹下的 **Flink Labs Overview**。
 
+```mermaid
+flowchart LR
+    Job["Flink 作业<br/>ODS → DWD → DWS → ADS"] -->|"Metrics Reporter<br/>:9249 /metrics"| Prom["Prometheus :9090"]
+    Prom --> Graf["Grafana :3000<br/>Flink Labs Overview"]
+    Prom -->|"告警规则评估"| Alert["告警<br/>Checkpoint 慢 / 繁忙度高 / 作业掉线"]
+    Alert --> Ops["值班处理<br/>Web UI → 异常 / 反压 / 倾斜"]
+    Ops -->|"扩容 / 调参 / Savepoint 升级"| Job
+```
+
 | 监控对象 | 指标 | 观察重点 |
 | --- | --- | --- |
 | Checkpoint 耗时 | `flink_jobmanager_job_lastCheckpointDuration` | 持续增长说明状态变大或反压严重 |

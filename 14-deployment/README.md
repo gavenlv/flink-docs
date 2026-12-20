@@ -274,6 +274,20 @@ sequenceDiagram
 - **Application 模式**：`main()` 在 JobManager 容器内执行，生成 JobGraph 后交给本地 Dispatcher / JobMaster，客户端不参与图生成，镜像必须包含全部依赖；
 - **Operator 模式**：Operator 创建 JM / TM 的 Deployment 与 Service，并监听 CRD 变化执行升级、Savepoint 与恢复。
 
+```mermaid
+flowchart LR
+    JM["JobManager<br/>调度与资源申请"] -->|"部署并行度 2 的 Task"| TM1
+    subgraph TM1["TaskManager-1（4 个 Slot）"]
+        SL0["Slot 0<br/>Source[0] → Map[0] → Sink[0]"]
+        SL1["Slot 1<br/>Source[1] → Map[1] → Sink[1]"]
+        SL2["Slot 2<br/>空闲"]
+        SL3["Slot 3<br/>空闲"]
+    end
+    TM2["TaskManager-2（4 个 Slot）<br/>当前无作业"] -.->|"可接收新作业的 Slot"| SL2
+```
+
+> 同一个作业的不同算子并行实例通过 **Slot Sharing** 共享 Slot，因此该并行度为 2 的作业只占用 2 个 Slot，而不是每个算子各占 2 个。
+
 ### 2. Savepoint 停机、升级与恢复
 
 Savepoint 是**用户主动触发的一致性快照**，与 Checkpoint 的定时容错生命周期解耦，可用于停机、升级、扩缩容和迁移。

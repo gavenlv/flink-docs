@@ -43,6 +43,10 @@ flowchart LR
 
 CEP 不替代窗口，而是补充：窗口回答“多少”，CEP 回答“先后顺序与组合”。
 
+![CEP 模式匹配：发现连续大额交易（动图）](../assets/animations/cep-pattern.gif)
+
+> **动图演示**：事件流依次进入 NFA 匹配器，只有满足 `金额 > 1000` 的事件才会填入 `A → B → C` 槽位；不匹配的事件被自动跳过；三笔大额交易在 `within 1 分钟` 内凑齐后触发匹配成功并输出告警。
+
 ### 2. Pattern API 速览
 
 以下代码来自实验 [CepFraudJob.java](../java-labs/src/main/java/com/flinkdocs/ch11/CepFraudJob.java)：同一用户 1 分钟内连续（允许中间穿插非大额事件）3 笔金额大于 1000 的交易。

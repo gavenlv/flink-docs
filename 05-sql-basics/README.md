@@ -164,6 +164,17 @@ SQL Client 支持三种结果展示模式，通过 `SET 'sql-client.execution.re
 
 > 流模式 `SELECT` 查询配合 `changelog` 模式最适合观察更新语义；`tableau` 模式在流模式下会不断物化结果，行数过多时受 `sql-client.execution.max-table-result.rows` 限制。
 
+```mermaid
+flowchart LR
+    subgraph CL["Changelog 流（同一用户每次订单到达）"]
+        I1["+I[alice, 1]"] --> U1["-U[alice, 1]"] --> U2["+U[alice, 2]"] --> U3["-U[alice, 2]"] --> U4["+U[alice, 3]"]
+    end
+    subgraph TB["结果动态表当前快照"]
+        R1["alice | 1"] --> R2["alice | 2"] --> R3["alice | 3"]
+    end
+    CL -.->|"逐条应用变更，物化出当前表"| TB
+```
+
 ### 6. 内置函数
 
 Flink SQL 内置了大量标量函数与聚合函数，可直接用于 `SELECT`、`WHERE`、计算列与 `GROUP BY`：

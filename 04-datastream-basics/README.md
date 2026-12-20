@@ -249,6 +249,16 @@ public static class OrderMetricFunction extends RichMapFunction<Order, String> {
 
 `keyBy` 之后相同 key 的数据进入同一个 Subtask，聚合算子为该 key 维护状态。`reduce` 每来一条数据就与已有结果合并并立即输出，因此输出的是**更新流**：同一用户可能先输出较小金额订单，再输出更大金额订单。对照 Flink SQL 的 `GROUP BY`，这正是 changelog 中 `+I`、`-U`、`+U` 的来源（第 05 章）。需要每个 key 只输出一次最终结果时，应使用窗口或 `KeyedProcessFunction` 定时器（第 06、07 章）。
 
+```mermaid
+flowchart LR
+    Src["订单流<br/>alice 1500 / bob 59 / alice 500"] --> KB["keyBy(user)<br/>hash(user) % 2"]
+    KB -->|"alice"| T0["Subtask 0<br/>ValueState：alice 累计 = 1500"]
+    KB -->|"bob"| T1["Subtask 1<br/>ValueState：bob 累计 = 59"]
+    T0 -->|"第 1 笔 alice"| O1["输出 (alice, 1500)"]
+    T0 -->|"第 2 笔 alice"| O2["输出 (alice, 2000)<br/>增量更新，不是最终值"]
+    T1 --> O3["输出 (bob, 59)"]
+```
+
 ### 3. Sink V2 与 FileSink 的提交机制
 
 `sinkTo(Sink)` 接收 Sink V2 接口。FileSink 先把数据写入 `in-progress` 临时文件，只有 Checkpoint 完成时才提交为正式文件；未开启 Checkpoint 时文件可能长期停留在进行中状态。因此 [FileSinkJob.java](../java-labs/src/main/java/com/flinkdocs/ch04/FileSinkJob.java) 在开头调用了 `env.enableCheckpointing(5_000)`，有界数据处理结束时也会触发最终提交。

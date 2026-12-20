@@ -207,6 +207,27 @@ public static class LoggingSink implements Sink<String> {
 - **起始位点**：`OffsetsInitializer.earliest()` / `latest()` / `committedOffsets()` 等决定每个分区的起始偏移量，SQL 中对应 `scan.startup.mode`。
 - **偏移量提交**：开启 Checkpoint 后，消费位点随 Checkpoint 持久化，故障恢复从最近一次成功 Checkpoint 的位点继续消费，实现 Source 端 Exactly-Once；一致性不依赖 Kafka 消费者组提交位点。
 
+```mermaid
+flowchart LR
+    subgraph TP["Kafka Topic：orders-input（3 分区）"]
+        P0["Partition 0<br/>offset 0, 1, 2, ..."]
+        P1["Partition 1<br/>offset 0, 1, 2, ..."]
+        P2["Partition 2<br/>offset 0, 1, 2, ..."]
+    end
+    subgraph SRC["Kafka Source（并行度 = 3）"]
+        S0["Source Subtask 0<br/>记录 offset"]
+        S1["Source Subtask 1<br/>记录 offset"]
+        S2["Source Subtask 2<br/>记录 offset"]
+    end
+    P0 --> S0
+    P1 --> S1
+    P2 --> S2
+    S0 --> CP["Checkpoint<br/>保存各分区 offset"]
+    S1 --> CP
+    S2 --> CP
+    CP -.->|"故障恢复从上次位点继续消费"| SRC
+```
+
 ### 2. Kafka Sink 的 Exactly-Once 两阶段提交
 
 ```mermaid
@@ -222,6 +243,10 @@ sequenceDiagram
     Note over Kafka: 消费者开启 read_committed 后只能读到已提交数据
     Note over Sink,Kafka: 失败恢复时未完成事务被中止，保证不重复不丢失
 ```
+
+![端到端 Exactly-Once：Checkpoint + Kafka 两阶段提交（动图）](../assets/animations/exactly-once.gif)
+
+> **动图演示**：事务缓冲区中的数据在 Checkpoint 完成前对下游不可见；Checkpoint 完成后 Sink 才提交事务，下游消费者看到已提交的消息（`+I 可见`）。与第 08 章共用同一张动图。
 
 关键点：
 

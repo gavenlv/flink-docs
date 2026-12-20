@@ -69,6 +69,10 @@ Watermark 是一个特殊的数据记录，携带一个时间戳 `t`，含义是
 - 下游收到多个输入通道的 Watermark 时，取**最小值**作为当前 Watermark；
 - 如果某个通道长时间没有数据，它就不会推进 Watermark，从而拖住整个下游。
 
+![Watermark 推进与滚动窗口触发（动图）](../assets/animations/watermark-window.gif)
+
+> **动图演示**：事件按到达顺序进入（包含乱序事件），Watermark 随最大事件时间推进；当 Watermark 越过窗口结束时间时，窗口立即触发并输出结果。可对照下方“生成方式”理解 `Watermark = 最大事件时间 − 延迟`。
+
 ### 2. 生成方式
 
 DataStream 中通过 `WatermarkStrategy` 指定生成策略，并通过 `withTimestampAssigner` 从记录中提取事件时间：
@@ -136,6 +140,10 @@ flowchart TB
 | 滑动窗口（Sliding） | 固定大小，按步长滑动，窗口可能重叠，每条数据属于多个窗口 | `SlidingEventTimeWindows.of(size, slide)` | `HOP(TABLE t, DESCRIPTOR(ts), INTERVAL '5' SECOND, INTERVAL '10' SECOND)` |
 | 会话窗口（Session） | 按活动间隔切分，间隔内没有新数据则窗口结束，相邻会话可合并 | `EventTimeSessionWindows.withGap(Duration)` | `SESSION(TABLE t, DESCRIPTOR(ts), INTERVAL '5' SECOND)` |
 | 累积窗口（Cumulative） | 固定步长输出，窗口起点固定、终点逐步扩展，适合“截至当前累计” | 无直接对应分配器，可用滑动窗口或自定义实现 | `CUMULATE(TABLE t, DESCRIPTOR(ts), INTERVAL '5' SECOND, INTERVAL '10' SECOND)` |
+
+![四种窗口类型：滚动 / 滑动 / 累积 / 会话（动图）](../assets/animations/window-types.gif)
+
+> **动图演示**：同一组事件（事件时间 1、3、6、11、13、17 秒）在四种窗口下的切分与触发过程——滚动窗口不重叠、滑动窗口相互重叠、累积窗口逐步扩展、会话窗口按间隔合并。
 
 SQL 窗口 TVF 的典型写法：
 

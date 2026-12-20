@@ -51,6 +51,10 @@ flowchart LR
 5. **继续下传与 Ack**：算子完成状态快照后把 Barrier 继续下传，同时把快照结果（状态句柄）作为 Ack 返回给 JobManager；
 6. **完成通知**：所有算子 Ack 后，JobManager 标记 Checkpoint N 完成，持久化元数据到 Checkpoint 存储，并回调 `notifyCheckpointComplete`，Sink 借此提交事务。
 
+![Checkpoint 流程：Barrier 注入、对齐与状态快照（动图）](../assets/animations/checkpoint-barrier.gif)
+
+> **动图演示**：JobManager 触发 Checkpoint 后，Barrier 从 Source 注入并沿两条并行通道下传；Operator 等待所有通道的 Barrier 到齐后快照状态，Sink 完成 flush 与快照并返回 Ack；所有 Ack 到齐后 JobManager 标记 Checkpoint 完成。
+
 ### 2. Barrier 对齐与 Unaligned Checkpoint
 
 | 类型 | 行为 | 优点 | 代价 |
@@ -193,6 +197,10 @@ Java 中通过 `Configuration` 配置，对应本仓库 `CheckpointDemoJob.build
 
 重启流程：作业失败 → 释放资源 → 按策略等待并重启 → 从最近一次**已完成**的 Checkpoint 恢复状态与 Source 位点 → 继续处理；若没有可用 Checkpoint，则从初始状态重新开始。
 
+![故障恢复：从最近完成的 Checkpoint 恢复（动图）](../assets/animations/fault-recovery.gif)
+
+> **动图演示**：Operator 失败后作业按重启策略重启，从最近完成的 Checkpoint 恢复状态与 Kafka 位点，再重放位点之后的记录；恢复后输出继续累计（`count=3 total=350`），状态不丢失、结果不重复。
+
 ## 六、端到端 Exactly-Once：Kafka Sink 两阶段提交
 
 ```mermaid
@@ -221,6 +229,10 @@ sequenceDiagram
 1. Checkpoint 间隔内，Sink 把数据写入 Kafka 事务，此时数据对下游消费者不可见（未提交）；
 2. Barrier 到达 Sink 时，Sink flush 数据并快照当前事务信息，但**不提交事务**；JobManager 确认 Checkpoint N 完成后通知 Sink 调用 `notifyCheckpointComplete`，Sink 才提交事务，数据对外可见；
 3. 若作业在提交前失败，恢复时未提交事务会被中止，Flink 从上一个完成的 Checkpoint 恢复 Source 位点与状态并重新处理这部分数据，新事务提交后结果不重不漏。
+
+![端到端 Exactly-Once：Checkpoint + Kafka 两阶段提交（动图）](../assets/animations/exactly-once.gif)
+
+> **动图演示**：数据先写入 Kafka Sink 的事务缓冲区（未提交，对下游不可见）；Barrier 到达时快照状态与位点并 flush，但暂不提交；Checkpoint 完成后才执行 `commitTransaction`，下游随后看到已提交消息。
 
 关键前提与配置：
 

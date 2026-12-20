@@ -54,6 +54,7 @@ flink-docs/
 ├── docker/                      # 本地实验环境（Docker Compose + 自定义镜像 + 监控配置）
 ├── sql-labs/                    # 各章节 Flink SQL 实验脚本
 ├── java-labs/                   # 各章节 Java DataStream / Table API 实验工程（Maven）
+├── assets/animations/           # 课程循环动图（Watermark、Checkpoint、Exactly-Once、反压等）
 ├── 01-overview/                 # 第 01 章 认识 Apache Flink
 ├── 02-architecture/             # 第 02 章 架构与核心概念
 ├── 03-quickstart/               # 第 03 章 环境搭建与快速上手
@@ -78,10 +79,26 @@ flink-docs/
 
 每一章通常包含：
 
-- `README.md`：学习目标、核心概念（含 Mermaid 图示）、原理讲解、实验步骤、常见坑、自测题、官方参考链接
+- `README.md`：学习目标、核心概念（含 Mermaid 图示与 GIF 动图）、原理讲解、实验步骤、常见坑、自测题、官方参考链接
 - `../sql-labs/0X-*/`：对应的 Flink SQL 实验脚本
 - `../java-labs/src/main/java/com/flinkdocs/chXX/`：对应的 Java 实验代码
 - `../java-labs/src/test/java/com/flinkdocs/chXX/`：可运行的单元测试
+
+### 可视化动图索引
+
+关键抽象概念配有循环播放的 GIF 动图（原文件位于 `assets/animations/`，点击图片可查看原图）：
+
+| 动图预览 | 章节 | 演示内容 |
+| --- | --- | --- |
+| <img src="assets/animations/watermark-window.gif" width="300" alt="Watermark 与滚动窗口"> | [第 06 章](06-time-watermark/README.md) | Watermark 推进、乱序事件归窗、窗口触发 |
+| <img src="assets/animations/window-types.gif" width="300" alt="四种窗口类型"> | [第 06 章](06-time-watermark/README.md) | 滚动 / 滑动 / 累积 / 会话窗口的切分与触发 |
+| <img src="assets/animations/state-keyby.gif" width="300" alt="Keyed State 路由"> | [第 07 章](07-state/README.md) | keyBy 路由与 Keyed State 本地读写 |
+| <img src="assets/animations/checkpoint-barrier.gif" width="300" alt="Checkpoint Barrier"> | [第 08 章](08-checkpoint/README.md) | Barrier 注入、对齐、快照与 Ack |
+| <img src="assets/animations/exactly-once.gif" width="300" alt="Exactly-Once 两阶段提交"> | [第 08 章](08-checkpoint/README.md)、[第 10 章](10-connectors/README.md) | Kafka 事务缓冲、Checkpoint 完成提交、下游可见 |
+| <img src="assets/animations/fault-recovery.gif" width="300" alt="故障恢复"> | [第 08 章](08-checkpoint/README.md)、[第 16 章](16-troubleshooting/README.md) | 失败重启、从 Checkpoint 恢复状态与位点、重放 |
+| <img src="assets/animations/cep-pattern.gif" width="300" alt="CEP 模式匹配"> | [第 11 章](11-cep/README.md) | A → B → C 模式匹配与不匹配事件跳过 |
+| <img src="assets/animations/backpressure.gif" width="300" alt="反压传播"> | [第 12 章](12-performance/README.md)、[第 16 章](16-troubleshooting/README.md) | 下游变慢、缓冲积压、credit 耗尽与反压传播 |
+| <img src="assets/animations/salt-skew.gif" width="300" alt="加盐两阶段聚合"> | [第 12 章](12-performance/README.md) | 数据倾斜问题与加盐两阶段聚合治理 |
 
 ---
 

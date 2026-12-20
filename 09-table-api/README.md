@@ -180,6 +180,16 @@ JOIN users FOR SYSTEM_TIME AS OF o.proc_time AS u
 3. 外部维表不可用时结果可能缺失或延迟，需要配置重试、超时与降级策略；
 4. Lookup Join 只支持处理时间语义（左表处理时间列），不适用于事件时间历史版本关联。
 
+```mermaid
+flowchart LR
+    O["左表：订单流<br/>（含 PROCTIME）"] --> LJ["LookupJoin 算子<br/>每条记录构造一次查询"]
+    LJ -->|"缓存命中"| C["维表缓存<br/>最大行数 + TTL"]
+    LJ -->|"缓存未命中 / 异步查询"| EXT["外部维表<br/>MySQL / JDBC / HBase"]
+    EXT --> C
+    C --> R["关联结果输出"]
+    LJ --> R
+```
+
 > **JDBC 连接器版本提示**：截至本课程编写时，官方 `flink-connector-jdbc` 最新发布线对应 Flink 1.20，Flink 2.x 的 JDBC 连接器兼容性请以官方下载页与版本说明为准。本课程不提供依赖 JDBC 的可运行实验，Lookup Join 以原理、概念与 SQL 写法为主；实际项目使用前请先确认连接器与 Flink 2.3.1 的版本匹配关系。
 
 ## 三、窗口 TVF、TopN 与去重

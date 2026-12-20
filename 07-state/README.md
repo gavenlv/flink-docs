@@ -104,6 +104,10 @@ public class RunningTotalFunction extends KeyedProcessFunction<String, UserEvent
 
 要点：状态描述符的**名称**是状态在 Checkpoint / Savepoint 中的标识，上线后不要随意修改；状态对象是 `transient` 的；`open` 在 Flink 2.x 中签名为 `open(OpenContext)`；`ListState.get()` 返回可迭代视图，修改时通常先读出到列表再 `update(...)`。
 
+![Keyed State：相同 key 路由到同一个 Subtask（动图）](../assets/animations/state-keyby.gif)
+
+> **动图演示**：`keyBy` 按 `hash(key) % 并行度` 将事件路由到固定的 Subtask，`ValueState` 只在对应 Subtask 内读写该 key 的状态；同一个 key 的多次事件总是落到同一个 Subtask，这就是 Keyed State 能做本地状态访问的原因。
+
 ### Key Group 与扩缩容
 
 Flink 将 key 空间划分为若干 Key Group（数量由 `maxParallelism` 决定，默认通常为 128；若并行度超过 128 则向上取整到 2 的幂），每个 key 按哈希映射到 key group，每个并行实例负责一段连续的 key group。例如并行度为 2 时，Subtask 0 负责 Key Group 0..63，Subtask 1 负责 Key Group 64..127。
@@ -204,6 +208,18 @@ StateBackend 决定状态在运行时存储在哪里、如何快照与恢复。F
 | HashMapStateBackend | `hashmap` | JVM 堆内存 | 读写最快、延迟最低，默认后端 | 状态受 TaskManager 内存限制；快照为全量 | 中小状态、低延迟 |
 | EmbeddedRocksDBStateBackend | `rocksdb` | 本地磁盘（RocksDB） | 支持远超内存的大状态；支持增量 Checkpoint | 需要序列化读写，性能低于堆后端；依赖本地磁盘 | 大状态、长窗口、海量 key |
 | ForSt（存算分离） | `forst` | 分布式文件系统等远程存储 | Flink 2.x 新增，计算与存储分离，便于弹性扩缩容 | 依赖远程存储，配置与运维要求更高 | 云原生、存算分离、超大规模状态 |
+
+```mermaid
+flowchart TB
+    subgraph TM["TaskManager 进程"]
+        HP["HashMapStateBackend<br/>状态对象在 JVM 堆内存"]
+        RDB["EmbeddedRocksDBStateBackend<br/>状态存本地磁盘（RocksDB）"]
+        FORST["ForSt<br/>存算分离，状态存远程存储"]
+    end
+    HP -->|"全量快照"| CP["Checkpoint / Savepoint 存储<br/>HDFS / S3 / GCS / 本地目录"]
+    RDB -->|"全量或增量快照"| CP
+    FORST -->|"状态持久化到远程存储"| CP
+```
 
 Flink 2.x 不再使用 `env.setStateBackend(...)`，统一通过配置设置：
 

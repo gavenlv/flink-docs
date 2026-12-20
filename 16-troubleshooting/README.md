@@ -112,6 +112,10 @@ flowchart RL
     A -.->|"输出缓冲满，阻塞"| S
 ```
 
+![反压：下游处理慢如何向上游传播（动图）](../assets/animations/backpressure.gif)
+
+> **动图演示**：反压从慢下游逐级传播到 Source 的过程，以及缓冲区、credit 与发送速率的变化（与第 12 章共用同一张动图）。
+
 **定位思路**：从 Sink 往 Source 方向找**第一个 busyTimeMsPerSecond 高、而 backPressuredTimeMsPerSecond 低**的算子，它通常就是瓶颈；若所有算子 busy 都高，考虑并行度不足或资源不足；若单个 Subtask busy 高、其他很低，优先怀疑数据倾斜。
 
 ### 2. Checkpoint 失败与变慢的原因
@@ -161,6 +165,10 @@ docker compose logs --tail=200 taskmanager | grep -i -E 'OutOfMemory|Killed|GC o
 > 默认重启策略与是否开启 Checkpoint 有关，且随版本可能调整，以官方 restart strategies 文档为准。本地第 08 章脚本使用 `fixed-delay`，最多 3 次、间隔 5 秒（见 [01-checkpoint-config.sql](../sql-labs/08-checkpoint/01-checkpoint-config.sql)）。
 
 **判断方法**：若作业在 `RUNNING → RESTARTING → RUNNING` 之间循环，看 Exceptions 与 TM 日志定位每次失败的直接原因；不要只看重启次数，要看**第一次失败**的异常。
+
+![故障恢复：从最近完成的 Checkpoint 恢复（动图）](../assets/animations/fault-recovery.gif)
+
+> **动图演示**：Operator 失败 → 按重启策略重启 → 从最近完成的 Checkpoint 恢复状态与位点 → 重放未提交数据，恢复后结果不重不漏。
 
 ### 5. Watermark 不推进与窗口不触发
 

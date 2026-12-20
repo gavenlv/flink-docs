@@ -239,6 +239,25 @@ docker compose logs taskmanager | grep 'wordcount>'
 
 提交后终端会输出 `Job has been submitted with JobID ...`，在 Web UI 的 Completed Jobs 中也能看到该作业。
 
+```mermaid
+sequenceDiagram
+    participant Dev as 开发者
+    participant Maven as Maven 打包
+    participant CLI as Flink CLI
+    participant JM as JobManager
+    participant TM as TaskManager
+    participant UI as Web UI / 日志
+    Dev->>Maven: mvn package 生成薄 Jar
+    Maven-->>Dev: target/flink-labs-1.0.0.jar
+    Dev->>CLI: flink run -c 主类 Jar
+    CLI->>CLI: 生成 JobGraph
+    CLI->>JM: 提交作业
+    JM->>TM: 调度并部署 Task
+    TM->>TM: fromData → flatMap → keyBy → sum → print
+    TM-->>UI: 输出 wordcount> (flink,3) 等结果
+    Dev->>UI: 打开 localhost:8081 查看作业状态
+```
+
 ## 六、实验 4：Kafka 快速体验
 
 后续章节大量使用 Kafka，这里先熟悉基本命令：
